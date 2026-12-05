@@ -13,6 +13,7 @@
 
 .ipynb_checkpoints
 tutorial.ipynb
+.ruff_cache
 
 data
 runs

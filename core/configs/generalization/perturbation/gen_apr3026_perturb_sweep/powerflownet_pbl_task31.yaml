@@ -1,0 +1,155 @@
+config_type: simple_batch
+job_parameters:
+  p: mit_normal_gpu,mit_preemptable,pi_donti_gpu
+  requeue: __novalue__
+  mem: 64G
+  G: 1
+  output: powerflownet_pbl_perturb_%j.out
+  signal: USR1@90
+  time: "05:59:00"
+batch_name: gen_pbl_apr3026_perturb_sweep_powerflownet_task31
+dataset:
+  datasets:
+  - add_bus_type: false
+    case_name: case118
+    model: PFNet
+    name: pfdeltaPFNet
+    root_dir: data/pfdelta_data
+    split: train
+    task: 1.3
+    transform:
+      - name: branch_perturbation
+        sigma: _manual_list(0.01, 0.10, 0.30, 0.50)
+      - pfnet_data_mean0_var1
+
+  - add_bus_type: false
+    case_name: case118
+    model: PFNet
+    name: pfdeltaPFNet
+    root_dir: data/pfdelta_data
+    split: val
+    task: 1.3
+    transform: pfnet_data_mean0_var1
+
+
+
+  - add_bus_type: false
+    case_name: case14
+    normalized_case_name: case118
+    model: PFNet
+    name: pfdeltaPFNet
+    root_dir: data/pfdelta_data
+    split: val
+    task: 1.3
+    transform: pfnet_data_mean0_var1
+
+  - add_bus_type: false
+    case_name: case30
+    normalized_case_name: case118
+    model: PFNet
+    name: pfdeltaPFNet
+    root_dir: data/pfdelta_data
+    split: val
+    task: 1.3
+    transform: pfnet_data_mean0_var1
+
+  - add_bus_type: false
+    case_name: case57
+    normalized_case_name: case118
+    model: PFNet
+    name: pfdeltaPFNet
+    root_dir: data/pfdelta_data
+    split: val
+    task: 1.3
+    transform: pfnet_data_mean0_var1
+
+  - add_bus_type: false
+    case_name: case118
+    normalized_case_name: case118
+    model: PFNet
+    name: pfdeltaPFNet
+    root_dir: data/pfdelta_data
+    split: val
+    task: 1.3
+    transform: pfnet_data_mean0_var1
+
+  - add_bus_type: false
+    case_name: case500
+    normalized_case_name: case118
+    model: PFNet
+    name: pfdeltaPFNet
+    root_dir: data/pfdelta_data
+    split: val
+    task: 1.3
+    transform: pfnet_data_mean0_var1
+  
+functional:
+  config: powerflownet
+  cpu: false
+  checkpoint: True
+  is_debug: false
+  run_location: gen_apr3026_perturb_sweep/pbl/task31/powerflownet
+  run_name: case118/seed=%seed_case=case118=%lr_sigma=%sigma
+  seed: _manual_list(42, 43, 44)
+  trainer_name: gnn_trainer
+model:
+  K: 3
+  dropout_rate: 0.2
+  efeature_dim: 5
+  hidden_dim: 256
+  n_gnn_layers: 4
+  name: powerflownet
+  nfeature_dim: 6
+  output_dim: 6
+optim:
+  optimizer:
+    lr: _manual_list(0.0001 | 1e-4)
+    name: Adam
+    weight_decay: 0.0
+  train_params:
+    batch_size: 64
+    epochs: 150
+    train_loss:
+    - model: PFNet
+      name: universal_power_balance
+    - name: GNNTorchLoss
+      output_name: bus__y
+      torch_nn_name: MSELoss
+    - name: pfn_masked_mse
+      regularize: false
+    - name: pfn_masked_mse
+      regularize: true
+    - keyword: pbl_pf
+      loss_name: PBL Max
+      name: recycle_loss
+      recycled_parameter: power_balance_max
+    - keyword: pbl_pf
+      loss_name: PBL L2
+      name: recycle_loss
+      recycled_parameter: power_balance_l2
+
+  val_params:
+    batch_size: 64
+    early_stop:
+      decrease_by: 0.01
+      decrease_for: 10
+      needs_best_every: 15
+    report_every: 2
+    val_loss:
+    - model: PFNet
+      name: universal_power_balance
+    - name: GNNTorchLoss
+      output_name: bus__y
+      torch_nn_name: MSELoss
+    - name: pfn_masked_mse
+      regularize: false
+    - name: pfn_masked_mse
+      regularize: true
+    - keyword: pbl_pf
+      loss_name: PBL Max
+      name: recycle_loss
+      recycled_parameter: power_balance_max
+    - keyword: pbl_pf
+      loss_name: PBL L2
+      name: recycle_loss
+      recycled_parameter: power_balance_l2

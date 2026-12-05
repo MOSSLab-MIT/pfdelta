@@ -6,11 +6,15 @@ import torch
 
 from core.utils.registry import registry
 from core.datasets.data_stats import pfnet_pfdata_stats
+from core.datasets.data_stats import canos_pfdelta_stats
 from core.datasets.pfdelta_dataset import PFDeltaDataset
 from core.datasets.dataset_utils import (
+    branch_perturbation_transform,
     canos_pf_data_mean0_var1,
     canos_pf_slack_mean0_var1,
+    contingency_dropout_transform,
     pfnet_data_mean0_var1,
+    resolve_dataset_transform,
 )
 
 
@@ -232,15 +236,20 @@ class PFDeltaCANOS(PFDeltaDataset):
         pre_filter=None,
         force_reload=False,
     ):
-        if pre_transform is not None:
-            if pre_transform == "canos_pf_data_mean0_var1":
-                stats = canos_pfdelta_stats[case_name]
-                pre_transform = partial(canos_pf_data_mean0_var1, stats)
-
-        if transform is not None:
-            if transform == "canos_pf_slack_mean0_var1":
-                stats = canos_pfdelta_stats[case_name]
-                transform = partial(canos_pf_slack_mean0_var1, stats)
+        pre_transform = resolve_dataset_transform(
+            pre_transform,
+            {
+                "canos_pf_data_mean0_var1": lambda: partial(canos_pf_data_mean0_var1, canos_pfdelta_stats[case_name])
+            },
+        )
+        transform = resolve_dataset_transform(
+            transform,
+            {
+                "branch_perturbation": branch_perturbation_transform,
+                "contingency_dropout": contingency_dropout_transform,
+                "canos_pf_slack_mean0_var1": lambda: partial(canos_pf_slack_mean0_var1, canos_pfdelta_stats[case_name])
+            },
+        )
 
         super().__init__(
             root_dir=root_dir,
@@ -260,7 +269,7 @@ class PFDeltaCANOS(PFDeltaDataset):
         Build a CANOS-compatible `HeteroData` object.
 
         This method constructs the base heterogeneous graph via
-        \PFDeltaDataset.build_heterodata`, then prunes it to
+        `PFDeltaDataset.build_heterodata`, then prunes it to
         retain only the node and edge types used by CANOS 
         (bus, PV, PQ, slack).
 
@@ -364,19 +373,30 @@ class PFDeltaPFNet(PFDeltaDataset):
         normalized_case_name=None,
     ):
         self.normalized_case_name = normalized_case_name
+        
+        if self.normalized_case_name is None:
+            self.normalized_case_name = case_name
 
-        if pre_transform:
-            if pre_transform == "pfnet_data_mean0_var1":
-                stats = pfnet_pfdata_stats[case_name]
-                pre_transform = partial(pfnet_data_mean0_var1, stats)
+        transform_case_name = (
+            self.normalized_case_name if task in [3.1, 3.2, 3.3] else case_name
+        )
+        
+        pre_transform = resolve_dataset_transform(
+            pre_transform,
+            {
+                "pfnet_data_mean0_var1": lambda: partial(pfnet_data_mean0_var1, pfnet_pfdata_stats[case_name])
+            },
+        )
 
-        if transform is not None:
-            if transform == "pfnet_data_mean0_var1":
-                if task in [3.1, 3.2, 3.3]:
-                    stats = pfnet_pfdata_stats[self.normalized_case_name]
-                else:
-                    stats = pfnet_pfdata_stats[case_name]
-                transform = partial(pfnet_data_mean0_var1, stats)
+        transform = resolve_dataset_transform(
+            transform,
+            {
+                "branch_perturbation": branch_perturbation_transform,
+                "contingency_dropout": contingency_dropout_transform,
+                "pfnet_data_mean0_var1": lambda: partial(pfnet_data_mean0_var1, pfnet_pfdata_stats[transform_case_name])
+            },
+        )
+
 
         super().__init__(
             root_dir=root_dir,

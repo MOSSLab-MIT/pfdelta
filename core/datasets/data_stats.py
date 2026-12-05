@@ -97,6 +97,120 @@ pfnet_pfdata_stats = {
             },
         },
     },
+    "case14_30_57": {
+        "casename": "case14_30_57",
+        "mean": {
+            "bus": {
+                "y": torch.tensor([0.9878, -0.3533, 0.2799, 0.1355, 0.0000, 0.0064])
+            },
+            ("bus", "branch", "bus"): {
+                "edge_attr": torch.tensor([0.0702, 0.2248, 0.0121, 0.9941, 0.0000])
+            },
+        },
+        "std": {
+            "bus": {
+                "y": torch.tensor([0.0572, 0.2870, 1.2275, 0.4735, 0.0000, 0.0294])
+            },
+            ("bus", "branch", "bus"): {
+                "edge_attr": torch.tensor([0.0959, 0.2436, 0.0222, 0.0194, 0.0000])
+            },
+        },
+    },
+    "case118_500": {
+        "casename": "case118_500",
+        "mean": {
+            "bus": {
+                "y": torch.tensor([1.0829, -0.5584, 0.5059, 0.1802, 0.0000, 0.0239])
+            },
+            ("bus", "branch", "bus"): {
+                "edge_attr": torch.tensor([0.0114, 0.0623, 0.0260, 1.0044, 0.0000])
+            },
+        },
+        "std": {
+            "bus": {
+                "y": torch.tensor([0.0346, 0.5953, 1.5880, 0.6694, 0.0000, 0.3139])
+            },
+            ("bus", "branch", "bus"): {
+                "edge_attr": torch.tensor([0.0177, 0.2367, 0.0893, 0.0145, 0.0000])
+            },
+        },
+    },
+    "case30_57_118": {
+        "casename": "case30_57_118",
+        "mean": {
+            "bus": {
+                "y": torch.tensor([1.0115, -0.5179, 0.4131, 0.2145, 0.0000, 0.0065])
+            },
+            ("bus", "branch", "bus"): {
+                "edge_attr": torch.tensor([0.0447, 0.1545, 0.0486, 0.9964, 0.0000])
+            },
+        },
+        "std": {
+            "bus": {
+                "y": torch.tensor([0.0503, 0.3457, 2.0011, 0.6664, 0.0000, 0.0490])
+            },
+            ("bus", "branch", "bus"): {
+                "edge_attr": torch.tensor([0.0685, 0.1822, 0.1424, 0.0150, 0.0000])
+            },
+        },
+    },
+    "case57_118_500": {
+        "casename": "case57_118_500",
+        "mean": {
+            "bus": {
+                "y": torch.tensor([1.0115, -0.5179, 0.4131, 0.2145, 0.0000, 0.0065])
+            },
+            ("bus", "branch", "bus"): {
+                "edge_attr": torch.tensor([0.0447, 0.1545, 0.0486, 0.9964, 0.0000])
+            },
+        },
+        "std": {
+            "bus": {
+                "y": torch.tensor([0.0503, 0.3457, 2.0011, 0.6664, 0.0000, 0.0490])
+            },
+            ("bus", "branch", "bus"): {
+                "edge_attr": torch.tensor([0.0685, 0.1822, 0.1424, 0.0150, 0.0000])
+            },
+        },
+    },
+    "case14_30_118": {
+        "casename": "case14_30_118",
+        "mean": {
+            "bus": {
+                "y": torch.tensor([1.0115, -0.5179, 0.4131, 0.2145, 0.0000, 0.0065])
+            },
+            ("bus", "branch", "bus"): {
+                "edge_attr": torch.tensor([0.0447, 0.1545, 0.0486, 0.9964, 0.0000])
+            },
+        },
+        "std": {
+            "bus": {
+                "y": torch.tensor([0.0503, 0.3457, 2.0011, 0.6664, 0.0000, 0.0490])
+            },
+            ("bus", "branch", "bus"): {
+                "edge_attr": torch.tensor([0.0685, 0.1822, 0.1424, 0.0150, 0.0000])
+            },
+        },
+    },
+    "case30_57_500": {
+        "casename": "case30_57_500",
+        "mean": {
+            "bus": {
+                "y": torch.tensor([1.0115, -0.5179, 0.4131, 0.2145, 0.0000, 0.0065])
+            },
+            ("bus", "branch", "bus"): {
+                "edge_attr": torch.tensor([0.0447, 0.1545, 0.0486, 0.9964, 0.0000])
+            },
+        },
+        "std": {
+            "bus": {
+                "y": torch.tensor([0.0503, 0.3457, 2.0011, 0.6664, 0.0000, 0.0490])
+            },
+            ("bus", "branch", "bus"): {
+                "edge_attr": torch.tensor([0.0685, 0.1822, 0.1424, 0.0150, 0.0000])
+            },
+        },
+    },
 }
 
 
@@ -350,3 +464,74 @@ opfdata_stats = {
         }
     },
 }
+
+
+canos_pfdelta_stats = {
+    "case118_seeds": {
+        "mean": {
+            "bus": {
+                "x": torch.tensor([0.3307, 0.5845]),
+                "y": torch.tensor([0.0151, 0.2691]),
+                "bus_gen": torch.tensor([0.5525, 0.3173]),
+                "bus_demand": torch.tensor([0.5162, 0.2398]),
+                "bus_voltages": torch.tensor([-0.6396, 1.0290]),
+                "shunt": torch.tensor([0.0, 0.0075]),
+            },
+            "PQ": {
+                "x": torch.tensor([0.4347, 0.2022]),
+                "y": torch.tensor([-0.6596, 1.0152]),
+            },
+            "PV": {
+                "x": torch.tensor([0.2091, 1.0454]),
+                "y": torch.tensor([0.4380, -0.6271]),
+                "generation": torch.tensor([0.8353, 0.7286]),
+                "demand": torch.tensor([0.6262, 0.2907]),
+            },
+            "slack": {
+                "x": torch.tensor([3.4637e-18, 1.0583e00]),
+                "y": torch.tensor([21.3432, -0.8125]),
+                "generation": torch.tensor([21.3432, -0.8125]),
+                "demand": torch.tensor([0.0, 0.0]),
+            },
+            ("bus", "ac_line", "bus"): {
+                "edge_attr": torch.tensor(
+                    [0.0274, 0.1068, 0.0000, 0.0360, 0.0000, 0.0360, 0.9978, 0.0000]
+                ),
+                "edge_label": torch.tensor([0.0920, 0.0767, -0.0690, -0.0228]),
+            },
+        },
+        "std": {
+            "bus": {
+                "x": torch.tensor([1.4630, 0.4419]),
+                "y": torch.tensor([2.2695, 0.85781]),
+                "bus_gen": torch.tensor([2.3803, 1.0612]),
+                "bus_demand": torch.tensor([0.9875, 0.5016]),
+                "bus_voltages": torch.tensor([0.3231, 0.0352]),
+                "shunt": torch.tensor([0.0, 0.0610]),
+            },
+            "PQ": {
+                "x": torch.tensor([0.3378, 0.1852]),
+                "y": torch.tensor([0.3126, 0.0378]),
+            },
+            "PV": {
+                "x": torch.tensor([2.1543, 0.0224]),
+                "y": torch.tensor([1.1555, 0.3258]),
+                "generation": torch.tensor([1.8244, 1.4756]),
+                "demand": torch.tensor([1.4236, 0.7197]),
+            },
+            "slack": {
+                "x": torch.tensor([7.6358e-16, 9.7875e-03]),
+                "y": torch.tensor([6.1415, 1.3867]),
+                "generation": torch.tensor([6.1415, 1.3867]),
+                "demand": torch.tensor([0.0, 0.0]),
+            },
+            ("bus", "ac_line", "bus"): {
+                "edge_attr": torch.tensor(
+                    [0.0210, 0.0756, 0.0000, 0.0888, 0.0000, 0.0888, 0.0107, 0.0000]
+                ),
+                "edge_label": torch.tensor([1.5430, 0.5323, 1.5317, 0.5184]),
+            },
+        },
+    }
+}
+

@@ -1,0 +1,90 @@
+config_type: experiment
+dataset:
+  datasets:
+  - add_bus_type: true
+    case_name: case30_57_118
+    model: CANOS
+    name: pfdeltaCANOS
+    root_dir: data/pfdelta_data
+    split: val
+    task: 3.4
+    force_reload: true
+  - add_bus_type: true
+    case_name: case57_118_500
+    model: CANOS
+    name: pfdeltaCANOS
+    root_dir: data/pfdelta_data
+    split: val
+    task: 3.4
+    force_reload: true
+  - add_bus_type: true
+    case_name: case14_30_118
+    model: CANOS
+    name: pfdeltaCANOS
+    root_dir: data/pfdelta_data
+    split: val
+    task: 3.4
+    force_reload: true
+  - add_bus_type: true
+    case_name: case30_57_500
+    model: CANOS
+    name: pfdeltaCANOS
+    root_dir: data/pfdelta_data
+    split: val
+    task: 3.4
+    force_reload: true
+  
+  
+functional:
+  cpu: true
+  is_debug: false
+  run_location: gen_may0626_preprocess/task3/canos
+  run_name: preprocess_task3
+  seed: 42
+  trainer_name: gnn_trainer
+model:
+  dataset: _include_
+  hidden_dim: 128
+  include_sent_messages: true
+  k_steps: 15
+  name: canos_pf
+optim:
+  lr_scheduler:
+    milestones:
+    - 5
+    name: SequentialLR
+    schedulers:
+    - end_factor: 1
+      name: LinearLR
+      start_factor: 0.01
+    - gamma: 0.9
+      name: StepLR
+      step_size: 4
+  optimizer:
+    lr: 0.0005
+    name: Adam
+    weight_decay: 0.0
+  train_params:
+    batch_size: 64
+    epochs: 2
+    train_loss:
+    - lamb: 0.1
+      loss1: canos_pf_mse
+      loss2: pf_constraint_violation
+      name: combined_loss
+    - model: CANOS
+      name: universal_power_balance
+  val_params:
+    batch_size: 64
+    early_stop:
+      decrease_by: 0.01
+      decrease_for: 10
+      needs_best_every: 15
+    report_every: 2
+    val_loss:
+    - lamb: 0.1
+      loss1: canos_pf_mse
+      loss2: pf_constraint_violation
+      name: combined_loss
+    - model: CANOS
+      name: universal_power_balance

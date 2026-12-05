@@ -74,7 +74,10 @@ class CombinedLoss:
 
         loss1_printname = getattr(self.loss1, "loss_name", loss1)
         loss2_printname = getattr(self.loss2, "loss_name", loss2)
-        self.loss_name = loss1_printname + "+" + loss2_printname
+        
+        # include the lambda multiplier so that combined losses with diff multipliers get distinct names
+        # example: (MSE + 0.1 * PBL) vs (MSE + 0.2 * PBL), etc
+        self.loss_name = loss1_printname + " + " + str(self.lamb) + " * " + loss2_printname
 
     def initialize_loss(self, loss_name, loss_inputs):
         # This is for pytorch losses
