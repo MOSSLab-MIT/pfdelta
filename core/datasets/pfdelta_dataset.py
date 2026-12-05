@@ -7,13 +7,12 @@ from tqdm import tqdm
 from typing import Any, Dict
 
 import torch
-from torch_geometric.data import (
-    HeteroData,
-    InMemoryDataset,
-    download_url,
-    extract_tar
+from torch_geometric.data import HeteroData, InMemoryDataset, download_url, extract_tar
+from core.datasets.dataset_utils import (
+    branch_perturbation_transform,
+    contingency_dropout_transform,
+    resolve_dataset_transform,
 )
-
 from core.utils.registry import registry
 
 
@@ -102,11 +101,18 @@ class PFDeltaDataset(InMemoryDataset):
         self.feasibility_type = feasibility_type
         self.n_samples = n_samples
 
+        transform = resolve_dataset_transform(
+            transform,
+            {
+                "branch_perturbation": branch_perturbation_transform,
+                "contingency_dropout": contingency_dropout_transform,
+            },
+        )
+
         if task in [3.2, 3.3]:
             self._custom_processed_dir = os.path.join(
                 self.root, "processed", f"combined_task_{task}_{model}_"
             )
-
         elif task == "analysis":
             self._custom_processed_dir = os.path.join(
                 self.root,
@@ -174,9 +180,10 @@ class PFDeltaDataset(InMemoryDataset):
                 "near infeasible": {"n": 1800, "n-1": 1800, "n-2": 1800},
                 "feasible": {"n": 9000, "n-1": 9000, "n-2": 9000},
             },
-            4.3: {"near infeasible": {"n": 3600, "n-1": 3600, "n-2": 3600},
-                  "approaching infeasible": {"n": 14400, "n-1": 14400, "n-2": 14400},
-                  "feasible": {"n": 0, "n-1": 0, "n-2": 0}
+            4.3: {
+                "near infeasible": {"n": 3600, "n-1": 3600, "n-2": 3600},
+                "approaching infeasible": {"n": 14400, "n-1": 14400, "n-2": 14400},
+                "feasible": {"n": 0, "n-1": 0, "n-2": 0},
             },
             "analysis": {
                 "feasible": {"n": 56000, "n-1": 29000, "n-2": 20000},
@@ -186,7 +193,11 @@ class PFDeltaDataset(InMemoryDataset):
         }
 
         self.test_config = {
-            "feasible": {"n": 2000, "n-1": 2000, "n-2": 2000,},
+            "feasible": {
+                "n": 2000,
+                "n-1": 2000,
+                "n-2": 2000,
+            },
             "approaching infeasible": None,  # no test set for this regime
             "near infeasible": {"n": 200, "n-1": 200, "n-2": 200},
         }
@@ -213,6 +224,36 @@ class PFDeltaDataset(InMemoryDataset):
             },
         }
 
+        # train on several cases jointly (case_name like "case30_57_118").
+        # note, case2000 is excluded in process()
+        if task == 3.4:
+            all_other_cases = self.all_case_names.copy()
+            
+            # [case30, 57, 118]
+            cases = case_name.split("_")
+            
+            for i in range(1, len(cases)):
+                # set to [case14, case30, case118]
+                cases[i] = "case" + cases[i]
+                all_other_cases.remove(cases[i])
+            
+            # 18000 training samples split evenly over the cases
+            size_per_case = 18000 // len(cases)
+            
+            self.task_config[3.4] = {
+                "feasible": {
+                    "n": size_per_case,
+                    "n-1": size_per_case,
+                    "n-2": size_per_case,
+                },
+                "near infeasible": {"n": 0, "n-1": 0, "n-2": 0},
+            }
+            self.task_split_config[3.4] = {
+                "train": cases,
+                "val": cases,
+                "test": all_other_cases,
+            }
+
         super().__init__(
             self.root, transform, pre_transform, pre_filter, force_reload=force_reload
         )
@@ -226,7 +267,7 @@ class PFDeltaDataset(InMemoryDataset):
         # List raw file names required for this dataset
 
         # Determine which case(s) to download
-        if self.task in [3.1, 3.2, 3.3, "analysis"]:
+        if self.task in [3.1, 3.2, 3.3, 3.4, "analysis"]:
             case_names = self.all_case_names  # a list of strings
         else:
             case_names = [self.case_name]
@@ -287,7 +328,7 @@ class PFDeltaDataset(InMemoryDataset):
         print(f"Downloading files for task {self.task}...")
 
         # Determine which case(s) to download
-        if self.task in [3.1, 3.2, 3.3]:
+        if self.task in [3.1, 3.2, 3.3, 3.4]:
             case_names = self.all_case_names  # a list of strings
         else:
             case_names = [self.case_name]
@@ -334,9 +375,8 @@ class PFDeltaDataset(InMemoryDataset):
                 print(f"Failed to download or extract {case_name} data: {e}")
 
     def build_heterodata(
-        self, 
-        pm_case: Dict[str, Any], 
-        is_cpf_sample: bool = False) -> HeteroData:
+        self, pm_case: Dict[str, Any], is_cpf_sample: bool = False
+    ) -> HeteroData:
         """
         Convert a parsed PowerModels case dictionary into a HeteroData graph.
 
@@ -647,9 +687,7 @@ class PFDeltaDataset(InMemoryDataset):
                 data[link_name].edge_attr = torch.stack(edge_attr)
                 data[link_name].edge_label = torch.stack(edge_label)
                 # These correspond to limits in the original pglib case file, limits are not enforced in our dataset
-                data[link_name].edge_limits = torch.stack(
-                    edge_limits
-                ) 
+                data[link_name].edge_limits = torch.stack(edge_limits)
 
         if self.add_bus_type:
             for link_name, edges in {
@@ -706,7 +744,6 @@ class PFDeltaDataset(InMemoryDataset):
         ), (
             f"Requested n_samples {self.n_samples} exceeds available {total_dataset_size} samples, "
         )
-        
         data_list = []
 
         if self.feasibility_type == "feasible":
@@ -770,7 +807,9 @@ class PFDeltaDataset(InMemoryDataset):
                 self.root, "shuffle_files", perturbation_type, "raw_shuffle.json"
             )
 
-    def shuffle_split_and_save_data(self, case_root: str, split: str) -> Dict[str, list]:
+    def shuffle_split_and_save_data(
+        self, case_root: str, split: str
+    ) -> Dict[str, list]:
         """Create and save processed train/val/test splits for a given case.
 
         This method constructs processed PyTorch Geometric datasets for one
@@ -852,16 +891,15 @@ class PFDeltaDataset(InMemoryDataset):
 
                     # Verify train and test won't have overlap
                     entire_size = len(fnames_shuffled)
-                    assert (train_size + test_size) <= entire_size, \
+                    assert (train_size + test_size) <= entire_size, (
                         "Test samples overlap with train samples!"
+                    )
 
                     # Split files by train, val, test
                     split_dict = {
-                        "train": fnames_shuffled[:int(0.9 * train_size)],
-                        "val": fnames_shuffled[
-                            int(0.9 * train_size):int(train_size)
-                        ],
-                        "test": fnames_shuffled[-int(test_size):],
+                        "train": fnames_shuffled[: int(0.9 * train_size)],
+                        "val": fnames_shuffled[int(0.9 * train_size) : int(train_size)],
+                        "test": fnames_shuffled[-int(test_size) :],
                     }  # always takes the last test_size samples for test set
                 else:
                     infeasibility_type = (
@@ -912,19 +950,16 @@ class PFDeltaDataset(InMemoryDataset):
 
                 # Proces files
                 print(
-                    f"Processing split: {model} {task} " + \
-                    f"{current_case_name} {grid_type} {feasibility} " + \
-                    f"{split} ({len(files)} files)"
+                    f"Processing split: {model} {task} "
+                    + f"{current_case_name} {grid_type} {feasibility} "
+                    + f"{split} ({len(files)} files)"
                 )
                 data_list = []
                 is_cpf_sample = feasibility != "feasible"
                 for fname in tqdm(files, desc=f"Building {split} data"):
                     with open(fname, "r") as f:
                         pm_case = json.load(f)
-                    data = self.build_heterodata(
-                        pm_case,
-                        is_cpf_sample=is_cpf_sample
-                    )
+                    data = self.build_heterodata(pm_case, is_cpf_sample=is_cpf_sample)
                     data_list.append(data)
                 all_data.extend(data_list)
 
@@ -936,9 +971,7 @@ class PFDeltaDataset(InMemoryDataset):
                 )
                 os.makedirs(processed_path, exist_ok=True)
 
-                torch.save(
-                    (data, slices), os.path.join(processed_path, f"{split}.pt")
-                )
+                torch.save((data, slices), os.path.join(processed_path, f"{split}.pt"))
 
         return all_data
 
@@ -972,10 +1005,17 @@ class PFDeltaDataset(InMemoryDataset):
         # determine roots based on task
         if task in [3.1, 3.2, 3.3]:
             case_roots = [
-                os.path.join(self.root, case_name)
-                for case_name in self.all_case_names
+                os.path.join(self.root, case_name) for case_name in self.all_case_names
             ]
             casename = self.case_name if task == 3.1 else ""
+        elif task == 3.4:
+            # exclude case2000 from task 3.4
+            case_roots = [
+                os.path.join(self.root, case_name)
+                for case_name in self.all_case_names
+                if case_name != "case2000"
+            ]
+            casename = self.case_name
         else:
             case_roots = [os.path.join(self.root, self.case_name)]
             casename = self.case_name
@@ -1004,7 +1044,7 @@ class PFDeltaDataset(InMemoryDataset):
 
             # Add data from this root to the combined lists
             for split in combined_data_lists.keys():
-                if task in [3.1, 3.2, 3.3]:
+                if task in [3.1, 3.2, 3.3, 3.4]:
                     # extract case name from case_root
                     case_name = os.path.basename(case_root)
                     if case_name not in self.task_split_config[task][split]:
@@ -1058,7 +1098,7 @@ class PFDeltaDataset(InMemoryDataset):
         """
 
         if "separate" in split:
-            # split should be of format "separate_{split}_{feasibility}_{grid_type}_{casename}"
+            # split should be of format "separate_{casename}_{split}_{feasibility}_{grid_type}"
             _, casename_str, split_str, feasibility_str, grid_type_str = split.split(
                 "_"
             )
