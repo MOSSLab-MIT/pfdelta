@@ -1,0 +1,101 @@
+config_type: experiment
+dataset:
+  datasets:
+  - add_bus_type: false
+    case_name: case30_57_118
+    model: PFNet
+    name: pfdeltaPFNet
+    root_dir: data/pfdelta_data
+    split: val
+    task: 3.4
+    force_reload: true
+  - add_bus_type: false
+    case_name: case57_118_500
+    model: PFNet
+    name: pfdeltaPFNet
+    root_dir: data/pfdelta_data
+    split: val
+    task: 3.4
+    force_reload: true
+  - add_bus_type: false
+    case_name: case14_30_118
+    model: PFNet
+    name: pfdeltaPFNet
+    root_dir: data/pfdelta_data
+    split: val
+    task: 3.4
+    force_reload: true
+  - add_bus_type: false
+    case_name: case30_57_500
+    model: PFNet
+    name: pfdeltaPFNet
+    root_dir: data/pfdelta_data
+    split: val
+    task: 3.4
+    force_reload: true
+  
+  
+functional:
+  config: graph_conv
+  cpu: true
+  is_debug: false
+  run_location: gen_may0626_preprocess/task3/graphconv
+  run_name: preprocess_task3
+  seed: 42
+  trainer_name: gnn_trainer
+model:
+  hidden_dim: 256
+  in_dim: 6
+  n_layers: 5
+  name: graph_conv
+  out_dim: 6
+optim:
+  optimizer:
+    lr: 0.0001
+    name: Adam
+  train_params:
+    batch_size: 64
+    epochs: 2
+    train_loss:
+    - name: GNNTorchLoss
+      output_name: bus__y
+      torch_nn_name: MSELoss
+    - name: pfn_masked_mse
+      regularize: false
+    - name: pfn_masked_mse
+      regularize: true
+    - model: PFNet
+      name: universal_power_balance
+    - keyword: pbl_pf
+      loss_name: PBL Max
+      name: recycle_loss
+      recycled_parameter: power_balance_max
+    - keyword: pbl_pf
+      loss_name: PBL L2
+      name: recycle_loss
+      recycled_parameter: power_balance_l2
+  val_params:
+    batch_size: 64
+    early_stop:
+      decrease_by: 0.01
+      decrease_for: 10
+      needs_best_every: 15
+    report_every: 5
+    val_loss:
+    - name: pfn_masked_mse
+      regularize: false
+    - name: pfn_masked_mse
+      regularize: true
+    - name: GNNTorchLoss
+      output_name: bus__y
+      torch_nn_name: MSELoss
+    - model: PFNet
+      name: universal_power_balance
+    - keyword: pbl_pf
+      loss_name: PBL Max
+      name: recycle_loss
+      recycled_parameter: power_balance_max
+    - keyword: pbl_pf
+      loss_name: PBL L2
+      name: recycle_loss
+      recycled_parameter: power_balance_l2

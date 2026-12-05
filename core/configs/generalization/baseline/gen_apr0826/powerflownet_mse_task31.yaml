@@ -1,0 +1,153 @@
+config_type: simple_batch
+job_parameters:
+  p: mit_normal_gpu,mit_preemptable
+  exclude: node1928,node4007
+  requeue: __novalue__
+  mem: 64G
+  G: 1
+  output: powerflownet_mse_%j.out
+  signal: USR1@90
+  time: "05:59:00"
+batch_name: gen_mse_apr0826_powerflownet_task31
+dataset:
+  datasets:
+  - add_bus_type: false
+    case_name: _connected_list(casename -- case14, case30, case57, case118, case500 | case14, case30, case57, case118, case500)
+    model: PFNet
+    name: pfdeltaPFNet
+    root_dir: data/pfdelta_data
+    split: train
+    task: 1.3
+    transform: pfnet_data_mean0_var1
+
+  - add_bus_type: false
+    case_name: _connected_list(casename -- case14, case30, case57, case118, case500 | case14, case30, case57, case118, case500)
+    model: PFNet
+    name: pfdeltaPFNet
+    root_dir: data/pfdelta_data
+    split: val
+    task: 1.3
+    transform: pfnet_data_mean0_var1
+
+
+
+  - add_bus_type: false
+    case_name: case14
+    normalized_case_name: _connected_list(casename -- case14, case30, case57, case118, case500 | case14, case30, case57, case118, case500)
+    model: PFNet
+    name: pfdeltaPFNet
+    root_dir: data/pfdelta_data
+    split: val
+    task: 1.3
+    transform: pfnet_data_mean0_var1
+
+  - add_bus_type: false
+    case_name: case30
+    normalized_case_name: _connected_list(casename -- case14, case30, case57, case118, case500 | case14, case30, case57, case118, case500)
+    model: PFNet
+    name: pfdeltaPFNet
+    root_dir: data/pfdelta_data
+    split: val
+    task: 1.3
+    transform: pfnet_data_mean0_var1
+
+  - add_bus_type: false
+    case_name: case57
+    normalized_case_name: _connected_list(casename -- case14, case30, case57, case118, case500 | case14, case30, case57, case118, case500)
+    model: PFNet
+    name: pfdeltaPFNet
+    root_dir: data/pfdelta_data
+    split: val
+    task: 1.3
+    transform: pfnet_data_mean0_var1
+
+  - add_bus_type: false
+    case_name: case118
+    normalized_case_name: _connected_list(casename -- case14, case30, case57, case118, case500 | case14, case30, case57, case118, case500)
+    model: PFNet
+    name: pfdeltaPFNet
+    root_dir: data/pfdelta_data
+    split: val
+    task: 1.3
+    transform: pfnet_data_mean0_var1
+
+  - add_bus_type: false
+    case_name: case500
+    normalized_case_name: _connected_list(casename -- case14, case30, case57, case118, case500 | case14, case30, case57, case118, case500)
+    model: PFNet
+    name: pfdeltaPFNet
+    root_dir: data/pfdelta_data
+    split: val
+    task: 1.3
+    transform: pfnet_data_mean0_var1
+  
+functional:
+  config: powerflownet
+  cpu: false
+  checkpoint: True
+  is_debug: false
+  run_location: gen_apr0826/mse/task31/powerflownet
+  run_name: \%normalized_case_name/seed=%seed_case=%normalized_case_name_lr=%lr
+  seed: _manual_list(42, 43, 44)
+  trainer_name: gnn_trainer
+model:
+  K: 3
+  dropout_rate: 0.2
+  efeature_dim: 5
+  hidden_dim: 256
+  n_gnn_layers: 4
+  name: powerflownet
+  nfeature_dim: 6
+  output_dim: 6
+optim:
+  optimizer:
+    lr: _manual_list(0.0001 | 1e-4)
+    name: Adam
+    weight_decay: 0.0
+  train_params:
+    batch_size: 64
+    epochs: 150
+    train_loss:
+    - name: GNNTorchLoss
+      output_name: bus__y
+      torch_nn_name: MSELoss
+    - model: PFNet
+      name: universal_power_balance
+    - name: pfn_masked_mse
+      regularize: false
+    - name: pfn_masked_mse
+      regularize: true
+    - keyword: pbl_pf
+      loss_name: PBL Max
+      name: recycle_loss
+      recycled_parameter: power_balance_max
+    - keyword: pbl_pf
+      loss_name: PBL L2
+      name: recycle_loss
+      recycled_parameter: power_balance_l2
+
+  val_params:
+    batch_size: 64
+    early_stop:
+      decrease_by: 0.01
+      decrease_for: 10
+      needs_best_every: 15
+    report_every: 2
+    val_loss:
+    - name: GNNTorchLoss
+      output_name: bus__y
+      torch_nn_name: MSELoss
+    - model: PFNet
+      name: universal_power_balance
+    - name: pfn_masked_mse
+      regularize: false
+    - name: pfn_masked_mse
+      regularize: true
+    - keyword: pbl_pf
+      loss_name: PBL Max
+      name: recycle_loss
+      recycled_parameter: power_balance_max
+    - keyword: pbl_pf
+      loss_name: PBL L2
+      name: recycle_loss
+      recycled_parameter: power_balance_l2
